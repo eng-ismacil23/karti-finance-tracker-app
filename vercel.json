@@ -1,0 +1,7 @@
+{
+  "buildCommand": "node scripts/check-env.js && npx expo export --platform web",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

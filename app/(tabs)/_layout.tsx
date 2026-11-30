@@ -1,0 +1,167 @@
+import React from 'react';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { Redirect, Tabs, type Href } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAuth } from '../../src/lib/auth';
+import { useI18n } from '../../src/i18n';
+import { colors, fonts, radius } from '../../src/theme';
+import { Icon, type IconName } from '../../src/components/ui';
+
+interface TabBarProps {
+  state: {
+    index: number;
+    routes: { key: string; name: string }[];
+  };
+  emitter?: {
+    emit: (options: {
+      type: 'tabPress';
+      target: string;
+      canPreventDefault: true;
+    }) => { defaultPrevented: boolean };
+  };
+  navigateToTab?: (routeKey: string) => void;
+}
+
+const TAB_CONFIG: Record<string, { icon: IconName; labelKey: string }> = {
+  index: { icon: 'home', labelKey: 'nav.dashboard' },
+  savings: { icon: 'target', labelKey: 'nav.savings' },
+  admin: { icon: 'shield', labelKey: 'nav.admin' },
+  profile: { icon: 'user', labelKey: 'nav.profile' },
+};
+
+function KartiTabBar({ state, emitter, navigateToTab }: TabBarProps) {
+  const insets = useSafeAreaInsets();
+  const { isAdmin } = useAuth();
+  const { t } = useI18n();
+
+  const visibleRoutes = state.routes.filter((r) => {
+    if (r.name === 'admin' && !isAdmin) return false;
+    return r.name in TAB_CONFIG;
+  });
+
+  return (
+    <View style={styles.barOuter} pointerEvents="box-none">
+      <View
+        style={[
+          styles.bar,
+          {
+            paddingBottom: Math.max(insets.bottom, 10),
+            height: 66 + Math.max(insets.bottom, 10),
+          },
+        ]}
+      >
+        {visibleRoutes.map((route) => {
+          const cfg = TAB_CONFIG[route.name];
+          const routeIndex = state.routes.findIndex((r) => r.key === route.key);
+          const focused = state.index === routeIndex;
+          const label = t(cfg.labelKey);
+
+          const onPress = () => {
+            const event = emitter?.emit({
+              type: 'tabPress',
+              target: route.key,
+              canPreventDefault: true,
+            });
+            if (!focused && !event?.defaultPrevented) {
+              navigateToTab?.(route.key);
+            }
+          };
+
+          if (focused) {
+            return (
+              <Pressable
+                key={route.key}
+                onPress={onPress}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: true }}
+                accessibilityLabel={label}
+                style={styles.activePill}
+              >
+                <Icon name={cfg.icon} size={20} color={colors.onPrimary} />
+                <Text numberOfLines={1} style={styles.activeLabel}>
+                  {label}
+                </Text>
+              </Pressable>
+            );
+          }
+
+          return (
+            <Pressable
+              key={route.key}
+              onPress={onPress}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: false }}
+              accessibilityLabel={label}
+              style={styles.inactiveBtn}
+            >
+              <Icon name={cfg.icon} size={20} color={colors.tabInactive} />
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+export default function TabsLayout() {
+  const { session, loading } = useAuth();
+
+  if (!loading && !session) {
+    return <Redirect href={'/(auth)/login' as Href} />;
+  }
+
+  return (
+    <Tabs
+      screenOptions={{ headerShown: false }}
+      tabBar={(props) => <KartiTabBar {...props} />}
+    >
+      <Tabs.Screen name="index" />
+      <Tabs.Screen name="savings" />
+      <Tabs.Screen name="admin" />
+      <Tabs.Screen name="profile" />
+    </Tabs>
+  );
+}
+
+const styles = StyleSheet.create({
+  barOuter: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+  },
+  bar: {
+    width: '100%',
+    maxWidth: 480,
+    backgroundColor: colors.surfaceCard,
+    borderTopLeftRadius: radius.hero,
+    borderTopRightRadius: radius.hero,
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  activePill: {
+    height: 44,
+    paddingHorizontal: 16,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  activeLabel: {
+    fontFamily: fonts.sansSemi,
+    fontSize: 13,
+    color: colors.onPrimary,
+  },
+  inactiveBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
