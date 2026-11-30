@@ -20,6 +20,11 @@ const GLOBAL_CSS = `
 
 const PWA_CAPTURE_JS = `
   window.__kartiInstallPrompt = null;
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function() {
+      navigator.serviceWorker.register('/sw.js').catch(function() {});
+    });
+  }
   window.addEventListener('beforeinstallprompt', function(e) {
     e.preventDefault();
     window.__kartiInstallPrompt = e;

@@ -28,14 +28,44 @@ export default function ProfileScreen() {
 
   const [avatarLoading, setAvatarLoading] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
+  const [localAvatar, setLocalAvatar] = useState<string | null>(null);
 
   const fullName = profile?.full_name?.trim() || user?.email?.split('@')[0] || 'Karti';
   const email = profile?.email ?? user?.email ?? '—';
   const roleLabel = isAdmin ? 'Admin' : 'User';
   const avatarUrl: string | null =
+    localAvatar ??
     profile?.avatar_url ??
     ((user?.user_metadata as Record<string, unknown> | undefined)?.avatar_url as string | null | undefined) ??
     null;
+
+  const compressToDataUrl = (uri: string, base64?: string | null): Promise<string> => {
+    if (Platform.OS !== 'web') {
+      return Promise.resolve(base64 ? `data:image/jpeg;base64,${base64}` : uri);
+    }
+    return new Promise((resolve, reject) => {
+      const img = new window.Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const size = 200;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Canvas unavailable'));
+          return;
+        }
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        resolve(canvas.toDataURL('image/jpeg', 0.72));
+      };
+      img.onerror = () => reject(new Error('Failed to load image'));
+      img.src = uri;
+    });
+  };
 
   const handlePickPhoto = async () => {
     setAvatarError(null);
@@ -52,6 +82,7 @@ export default function ProfileScreen() {
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.75,
+      base64: true,
     });
 
     if (result.canceled || !result.assets?.[0]) return;
@@ -62,47 +93,59 @@ export default function ProfileScreen() {
 
     setAvatarLoading(true);
     try {
-      // Build a file object for upload
       const ext = asset.uri.split('.').pop()?.toLowerCase() ?? 'jpg';
       const mimeType = ext === 'png' ? 'image/png' : 'image/jpeg';
       const fileName = `avatar_${uid}.${ext}`;
       const filePath = `avatars/${fileName}`;
 
-      let uploadError: { message: string } | null = null;
+      let finalUrl: string | null = null;
 
-      if (Platform.OS === 'web') {
-        // On web, fetch the blob
-        const response = await fetch(asset.uri);
-        const blob = await response.blob();
-        const { error } = await supabase.storage
-          .from('karti-avatars')
-          .upload(filePath, blob, { upsert: true, contentType: mimeType });
-        uploadError = error;
-      } else {
-        // On native, use the URI directly
-        const { error } = await supabase.storage
-          .from('karti-avatars')
-          .upload(filePath, { uri: asset.uri, type: mimeType, name: fileName } as unknown as File, {
-            upsert: true,
-            contentType: mimeType,
-          });
-        uploadError = error;
+      try {
+        if (Platform.OS === 'web') {
+          const response = await fetch(asset.uri);
+          const blob = await response.blob();
+          const { error } = await supabase.storage
+            .from('karti-avatars')
+            .upload(filePath, blob, { upsert: true, contentType: mimeType });
+          if (!error) {
+            const { data: urlData } = supabase.storage
+              .from('karti-avatars')
+              .getPublicUrl(filePath);
+            finalUrl = `${urlData.publicUrl}?t=${Date.now()}`;
+          }
+        } else {
+          const { error } = await supabase.storage
+            .from('karti-avatars')
+            .upload(filePath, { uri: asset.uri, type: mimeType, name: fileName } as unknown as File, {
+              upsert: true,
+              contentType: mimeType,
+            });
+          if (!error) {
+            const { data: urlData } = supabase.storage
+              .from('karti-avatars')
+              .getPublicUrl(filePath);
+            finalUrl = `${urlData.publicUrl}?t=${Date.now()}`;
+          }
+        }
+      } catch {
+        // Storage bucket may not exist yet — fall back below
       }
 
-      if (uploadError) throw uploadError;
+      if (!finalUrl) {
+        finalUrl = await compressToDataUrl(asset.uri, asset.base64);
+      }
 
-      // Get public URL
-      const { data: urlData } = supabase.storage
-        .from('karti-avatars')
-        .getPublicUrl(filePath);
-
-      const publicUrl = urlData.publicUrl + `?t=${Date.now()}`;
+      setLocalAvatar(finalUrl);
 
       // Save to auth user_metadata (always available) AND profiles.avatar_url (if column exists)
-      await supabase.auth.updateUser({ data: { avatar_url: publicUrl } }).catch(() => {});
+      const { error: authErr } = await supabase.auth.updateUser({
+        data: { avatar_url: finalUrl },
+      });
+      if (authErr) throw authErr;
+
       await supabase
         .from('profiles')
-        .update({ avatar_url: publicUrl })
+        .update({ avatar_url: finalUrl })
         .eq('id', uid)
         .then(() => {});
 

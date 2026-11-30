@@ -155,6 +155,22 @@ export function InstallPrompt() {
     };
 
     const onOpenManual = () => {
+      if (detectInAppBrowser()) { show('inapp'); return; }
+      if (detectIosSafari()) { show('ios'); return; }
+      const captured = window.__kartiInstallPrompt;
+      if (captured) {
+        setDeferred(captured);
+        void captured.prompt().then(() =>
+          captured.userChoice.then(({ outcome }) => {
+            if (outcome === 'accepted') {
+              window.__kartiInstallPrompt = null;
+              setDeferred(null);
+              hide();
+            }
+          }).catch(() => {}),
+        );
+        return;
+      }
       pickMode(true);
     };
 
