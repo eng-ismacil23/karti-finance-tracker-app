@@ -3,11 +3,26 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { inPeriod, toNum, type Period } from '../lib/format';
+import { isNetworkError } from '../lib/net';
+import {
+  cacheDashboardData,
+  enqueueTransaction,
+  getCachedDashboardData,
+  getPendingQueue,
+  isDeviceOnline,
+  removePendingItem,
+} from '../lib/offline-queue';
 import type { Database } from '../types/database';
 
 export type TransactionRow = Database['public']['Tables']['transactions']['Row'];
 export type SavingsGoalRow = Database['public']['Tables']['savings_goals']['Row'];
 export type SavingsEntryRow = Database['public']['Tables']['savings_entries']['Row'];
+
+interface DashboardPayload {
+  transactions: TransactionRow[];
+  goals: { id: string; name: string }[];
+  entries: SavingsEntryRow[];
+}
 
 export interface UnifiedItem {
   id: string;
@@ -17,6 +32,7 @@ export interface UnifiedItem {
   amount: number;
   date: string;
   created_at: string;
+  pending?: boolean;
   rawTx?: TransactionRow;
   rawEntry?: SavingsEntryRow;
 }
@@ -26,42 +42,102 @@ export function useDashboardData(period: Period) {
   const qc = useQueryClient();
   const uid = user?.id;
 
-  const query = useQuery({
+  const query = useQuery<DashboardPayload>({
     queryKey: ['dashboard', uid],
     enabled: !!uid,
     queryFn: async () => {
       if (!uid) throw new Error('No user');
-      const [txRes, goalsRes, entriesRes] = await Promise.all([
-        supabase
-          .from('transactions')
-          .select('*')
-          .eq('user_id', uid)
-          .order('occurred_on', { ascending: false })
-          .order('created_at', { ascending: false }),
-        supabase.from('savings_goals').select('id, name').eq('user_id', uid),
-        supabase
-          .from('savings_entries')
-          .select('*')
-          .eq('user_id', uid)
-          .order('occurred_on', { ascending: false })
-          .order('created_at', { ascending: false }),
-      ]);
-      if (txRes.error) throw txRes.error;
-      if (goalsRes.error) throw goalsRes.error;
-      if (entriesRes.error) throw entriesRes.error;
-      return {
-        transactions: txRes.data ?? [],
-        goals: goalsRes.data ?? [],
-        entries: entriesRes.data ?? [],
-      };
+
+      const online = await isDeviceOnline();
+      if (!online) {
+        const cached = await getCachedDashboardData<DashboardPayload>(uid);
+        if (cached) return cached;
+      }
+
+      try {
+        const [txRes, goalsRes, entriesRes] = await Promise.all([
+          supabase
+            .from('transactions')
+            .select('*')
+            .eq('user_id', uid)
+            .order('occurred_on', { ascending: false })
+            .order('created_at', { ascending: false }),
+          supabase.from('savings_goals').select('id, name').eq('user_id', uid),
+          supabase
+            .from('savings_entries')
+            .select('*')
+            .eq('user_id', uid)
+            .order('occurred_on', { ascending: false })
+            .order('created_at', { ascending: false }),
+        ]);
+        if (txRes.error) throw txRes.error;
+        if (goalsRes.error) throw goalsRes.error;
+        if (entriesRes.error) throw entriesRes.error;
+
+        const fresh: DashboardPayload = {
+          transactions: txRes.data ?? [],
+          goals: goalsRes.data ?? [],
+          entries: entriesRes.data ?? [],
+        };
+        await cacheDashboardData(uid, fresh);
+        return fresh;
+      } catch (err) {
+        if (isNetworkError(err)) {
+          const cached = await getCachedDashboardData<DashboardPayload>(uid);
+          if (cached) return cached;
+        }
+        throw err;
+      }
     },
   });
 
+  const queueQuery = useQuery({
+    queryKey: ['offline-queue', uid],
+    enabled: !!uid,
+    queryFn: async () => (uid ? getPendingQueue(uid) : []),
+    staleTime: 0,
+  });
+
   const computed = useMemo(() => {
-    const txs = query.data?.transactions ?? [];
+    const serverTxs = query.data?.transactions ?? [];
     const goals = query.data?.goals ?? [];
-    const entries = query.data?.entries ?? [];
+    const serverEntries = query.data?.entries ?? [];
+    const pendingQueue = queueQuery.data ?? [];
     const goalMap = new Map(goals.map((g) => [g.id, g.name]));
+
+    const pendingTxs: TransactionRow[] = [];
+    const pendingEntries: SavingsEntryRow[] = [];
+    const pendingIds = new Set<string>();
+
+    for (const q of pendingQueue) {
+      const localId = `offline_${q.id}`;
+      pendingIds.add(localId);
+      if (q.payload.mode === 'saving' && q.payload.goal_id) {
+        pendingEntries.push({
+          id: localId,
+          user_id: q.uid,
+          goal_id: q.payload.goal_id,
+          type: 'deposit',
+          amount: q.payload.amount,
+          note: q.payload.description.trim() || null,
+          occurred_on: q.payload.occurred_on,
+          created_at: q.createdAt,
+        });
+      } else if (q.payload.mode !== 'saving') {
+        pendingTxs.push({
+          id: localId,
+          user_id: q.uid,
+          type: q.payload.mode,
+          amount: q.payload.amount,
+          description: q.payload.description.trim(),
+          occurred_on: q.payload.occurred_on,
+          created_at: q.createdAt,
+        });
+      }
+    }
+
+    const txs = [...pendingTxs, ...serverTxs];
+    const entries = [...pendingEntries, ...serverEntries];
 
     const periodTxs = txs.filter((r) => inPeriod(r.occurred_on, period));
     const periodEntries = entries.filter((e) => inPeriod(e.occurred_on, period));
@@ -108,7 +184,8 @@ export function useDashboardData(period: Period) {
         amount: toNum(r.amount),
         date: r.occurred_on,
         created_at: r.created_at,
-        rawTx: r,
+        pending: pendingIds.has(r.id),
+        rawTx: pendingIds.has(r.id) ? undefined : r,
       })),
       ...entries.map((e) => ({
         id: e.id,
@@ -118,7 +195,8 @@ export function useDashboardData(period: Period) {
         amount: toNum(e.amount),
         date: e.occurred_on,
         created_at: e.created_at,
-        rawEntry: e,
+        pending: pendingIds.has(e.id),
+        rawEntry: pendingIds.has(e.id) ? undefined : e,
       })),
     ].sort(
       (a, b) =>
@@ -127,22 +205,33 @@ export function useDashboardData(period: Period) {
 
     const items = allItems.filter((it) => inPeriod(it.date, period));
 
-    return { income, expense, savings, balance, weeklyBars, items, allItems, goals };
-  }, [query.data, period]);
+    return {
+      income,
+      expense,
+      savings,
+      balance,
+      weeklyBars,
+      items,
+      allItems,
+      goals,
+      pendingCount: pendingQueue.length,
+    };
+  }, [query.data, queueQuery.data, period]);
 
   const deleteMutation = useMutation({
     mutationFn: async (item: UnifiedItem) => {
+      if (item.pending && uid) {
+        await removePendingItem(uid, item.id.replace(/^offline_/, ''));
+        return;
+      }
       const table = item.kind === 'tx' ? 'transactions' : 'savings_entries';
       const { error } = await supabase.from(table).delete().eq('id', item.id);
       if (error) throw error;
     },
     onMutate: async (item) => {
+      if (item.pending) return {};
       await qc.cancelQueries({ queryKey: ['dashboard', uid] });
-      const prev = qc.getQueryData<{
-        transactions: TransactionRow[];
-        goals: { id: string; name: string }[];
-        entries: SavingsEntryRow[];
-      }>(['dashboard', uid]);
+      const prev = qc.getQueryData<DashboardPayload>(['dashboard', uid]);
       if (prev) {
         qc.setQueryData(['dashboard', uid], {
           ...prev,
@@ -159,9 +248,10 @@ export function useDashboardData(period: Period) {
       return { prev };
     },
     onError: (_err, _item, ctx) => {
-      if (ctx?.prev) qc.setQueryData(['dashboard', uid], ctx.prev);
+      if (ctx && 'prev' in ctx && ctx.prev) qc.setQueryData(['dashboard', uid], ctx.prev);
     },
     onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ['offline-queue', uid] });
       void qc.invalidateQueries({ queryKey: ['dashboard', uid] });
       void qc.invalidateQueries({ queryKey: ['savings', uid] });
     },
@@ -177,45 +267,73 @@ export function useDashboardData(period: Period) {
       goal_id?: string;
     }) => {
       if (!uid) throw new Error('No user');
-      if (payload.mode === 'saving') {
-        if (!payload.goal_id) throw new Error('Goal required');
-        const { error } = await supabase.from('savings_entries').insert({
-          user_id: uid,
-          goal_id: payload.goal_id,
-          type: 'deposit',
+
+      const queueOffline = async () => {
+        await enqueueTransaction(uid, {
+          mode: payload.mode,
           amount: payload.amount,
-          note: payload.description.trim() || null,
+          description: payload.description,
           occurred_on: payload.occurred_on,
+          goal_id: payload.goal_id,
         });
-        if (error) throw error;
-        return;
+        await qc.invalidateQueries({ queryKey: ['offline-queue', uid] });
+        return { queued: true };
+      };
+
+      const online = await isDeviceOnline();
+      if (!online && !payload.id) {
+        return queueOffline();
       }
 
-      if (payload.id) {
-        const { error } = await supabase
-          .from('transactions')
-          .update({
+      try {
+        if (payload.mode === 'saving') {
+          if (!payload.goal_id) throw new Error('Goal required');
+          const { error } = await supabase.from('savings_entries').insert({
+            user_id: uid,
+            goal_id: payload.goal_id,
+            type: 'deposit',
+            amount: payload.amount,
+            note: payload.description.trim() || null,
+            occurred_on: payload.occurred_on,
+          });
+          if (error) throw error;
+          return { queued: false };
+        }
+
+        if (payload.id) {
+          const { error } = await supabase
+            .from('transactions')
+            .update({
+              type: payload.mode,
+              amount: payload.amount,
+              description: payload.description.trim(),
+              occurred_on: payload.occurred_on,
+            })
+            .eq('id', payload.id);
+          if (error) throw error;
+        } else {
+          const { error } = await supabase.from('transactions').insert({
+            user_id: uid,
             type: payload.mode,
             amount: payload.amount,
             description: payload.description.trim(),
             occurred_on: payload.occurred_on,
-          })
-          .eq('id', payload.id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from('transactions').insert({
-          user_id: uid,
-          type: payload.mode,
-          amount: payload.amount,
-          description: payload.description.trim(),
-          occurred_on: payload.occurred_on,
-        });
-        if (error) throw error;
+          });
+          if (error) throw error;
+        }
+        return { queued: false };
+      } catch (err) {
+        if (!payload.id && isNetworkError(err)) {
+          return queueOffline();
+        }
+        throw err;
       }
     },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['dashboard', uid] });
-      void qc.invalidateQueries({ queryKey: ['savings', uid] });
+    onSuccess: (result) => {
+      if (!result?.queued) {
+        void qc.invalidateQueries({ queryKey: ['dashboard', uid] });
+        void qc.invalidateQueries({ queryKey: ['savings', uid] });
+      }
     },
   });
 

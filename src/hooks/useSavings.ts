@@ -3,6 +3,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { toNum } from '../lib/format';
+import { isNetworkError } from '../lib/net';
+import {
+  cacheSavingsData,
+  getCachedSavingsData,
+  getPendingQueue,
+  isDeviceOnline,
+} from '../lib/offline-queue';
 import type { Database } from '../types/database';
 
 export type SavingsGoal = Database['public']['Tables']['savings_goals']['Row'];
@@ -22,36 +29,71 @@ export function useSavings() {
   const qc = useQueryClient();
   const uid = user?.id;
 
-  const query = useQuery({
+  const query = useQuery<{ goals: SavingsGoal[]; entries: SavingsEntry[] }>({
     queryKey: ['savings', uid],
     enabled: !!uid,
     queryFn: async () => {
       if (!uid) throw new Error('No user');
-      const [goalsRes, entriesRes] = await Promise.all([
-        supabase
-          .from('savings_goals')
-          .select('*')
-          .eq('user_id', uid)
-          .order('created_at', { ascending: false }),
-        supabase
-          .from('savings_entries')
-          .select('*')
-          .eq('user_id', uid)
-          .order('occurred_on', { ascending: false })
-          .order('created_at', { ascending: false }),
-      ]);
-      if (goalsRes.error) throw goalsRes.error;
-      if (entriesRes.error) throw entriesRes.error;
-      return {
-        goals: goalsRes.data ?? [],
-        entries: entriesRes.data ?? [],
-      };
+      const online = await isDeviceOnline();
+      if (!online) {
+        const cached = await getCachedSavingsData<{ goals: SavingsGoal[]; entries: SavingsEntry[] }>(uid);
+        if (cached) return cached;
+      }
+      try {
+        const [goalsRes, entriesRes] = await Promise.all([
+          supabase
+            .from('savings_goals')
+            .select('*')
+            .eq('user_id', uid)
+            .order('created_at', { ascending: false }),
+          supabase
+            .from('savings_entries')
+            .select('*')
+            .eq('user_id', uid)
+            .order('occurred_on', { ascending: false })
+            .order('created_at', { ascending: false }),
+        ]);
+        if (goalsRes.error) throw goalsRes.error;
+        if (entriesRes.error) throw entriesRes.error;
+        const fresh = {
+          goals: goalsRes.data ?? [],
+          entries: entriesRes.data ?? [],
+        };
+        await cacheSavingsData(uid, fresh);
+        return fresh;
+      } catch (err) {
+        if (isNetworkError(err)) {
+          const cached = await getCachedSavingsData<{ goals: SavingsGoal[]; entries: SavingsEntry[] }>(uid);
+          if (cached) return cached;
+        }
+        throw err;
+      }
     },
+  });
+
+  const queueQuery = useQuery({
+    queryKey: ['offline-queue', uid],
+    enabled: !!uid,
+    queryFn: async () => (uid ? getPendingQueue(uid) : []),
+    staleTime: 0,
   });
 
   const computed = useMemo(() => {
     const rawGoals = query.data?.goals ?? [];
-    const rawEntries = query.data?.entries ?? [];
+    const serverEntries = query.data?.entries ?? [];
+    const pendingEntries: SavingsEntry[] = (queueQuery.data ?? [])
+      .filter((q) => q.payload.mode === 'saving' && q.payload.goal_id)
+      .map((q) => ({
+        id: `offline_${q.id}`,
+        user_id: q.uid,
+        goal_id: q.payload.goal_id!,
+        type: 'deposit',
+        amount: q.payload.amount,
+        note: q.payload.description.trim() || null,
+        occurred_on: q.payload.occurred_on,
+        created_at: q.createdAt,
+      }));
+    const rawEntries = [...pendingEntries, ...serverEntries];
 
     const byGoal = new Map<string, SavingsEntry[]>();
     for (const e of rawEntries) {
@@ -89,7 +131,7 @@ export function useSavings() {
       totalTarget > 0 ? Math.max(0, Math.min(100, Math.round((totalSaved / totalTarget) * 100))) : 0;
 
     return { goals, totalSaved, totalTarget, overallPercent };
-  }, [query.data]);
+  }, [query.data, queueQuery.data]);
 
   const invalidate = () => {
     void qc.invalidateQueries({ queryKey: ['savings', uid] });

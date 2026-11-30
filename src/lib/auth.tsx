@@ -6,6 +6,7 @@ import NetInfo from '@react-native-community/netinfo';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { isNetworkError } from './net';
+import { clearOfflineData } from './offline-queue';
 import type { Database } from '../types/database';
 
 export type Profile = Database['public']['Tables']['profiles']['Row'];
@@ -250,6 +251,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async (localOnly = false) => {
       if (uid) {
         await AsyncStorage.removeItem(`${CACHE_PREFIX}${uid}`).catch(() => {});
+        await clearOfflineData(uid).catch(() => {});
       }
       setProfile(null);
       setProfUid(null);

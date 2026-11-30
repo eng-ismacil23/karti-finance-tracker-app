@@ -364,6 +364,7 @@ export default function TransactionsScreen() {
                               <Text style={styles.txDate}>
                                 {fmtDate(item.date, lang)}
                                 {isSav ? ` • ${t('tx.saving')}` : ''}
+                                {item.pending ? ` • ${t('offline.pending')}` : ''}
                               </Text>
                             </View>
                             <Text

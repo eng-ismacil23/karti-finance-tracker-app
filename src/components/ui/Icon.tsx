@@ -40,7 +40,8 @@ export type IconName =
   | 'person'
   | 'close'
   | 'piggy'
-  | 'receipt';
+  | 'receipt'
+  | 'refresh';
 
 interface IconProps {
   name: IconName;
@@ -301,6 +302,14 @@ export function Icon({ name, size = 20, color = colors.textPrimary }: IconProps)
           <Path d="M8 7h8" {...strokeProps} />
           <Path d="M8 11h8" {...strokeProps} />
           <Path d="M8 15h5" {...strokeProps} />
+        </>
+      )}
+      {name === 'refresh' && (
+        <>
+          <Path d="M21.5 2v6h-6" {...strokeProps} />
+          <Path d="M2.5 12A10 10 0 0 1 20 7.3l1.5 1.2" {...strokeProps} />
+          <Path d="M2.5 22v-6h6" {...strokeProps} />
+          <Path d="M22 12A10 10 0 0 1 4 16.7l-1.5-1.2" {...strokeProps} />
         </>
       )}
     </Svg>

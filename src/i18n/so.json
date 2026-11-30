@@ -303,5 +303,9 @@
   "pwa.manual.title": "Ku rakib Karti",
   "pwa.manual.text": "Chrome-ka dushiisa midig ka fur menu-ga (⋮) kadibna dooro 'Install app' ama 'Add to Home screen'.",
   "pwa.update.text": "Nooc cusub ayaa diyaar ah.",
-  "pwa.update.btn": "Cusboonaysii"
+  "pwa.update.btn": "Cusboonaysii",
+  "offline.pending": "Sugaya diris",
+  "offline.syncing": "Waa la dirayaa xogtii offline-ka…",
+  "offline.synced": "Dhammaan waa la diray",
+  "offline.queue": "{n} sugaya diris"
 }

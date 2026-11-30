@@ -303,5 +303,9 @@
   "pwa.manual.title": "Install Karti",
   "pwa.manual.text": "Open your browser menu (⋮) and tap 'Install app' or 'Add to Home screen'.",
   "pwa.update.text": "New version available.",
-  "pwa.update.btn": "Refresh"
+  "pwa.update.btn": "Refresh",
+  "offline.pending": "Pending sync",
+  "offline.syncing": "Syncing offline transactions…",
+  "offline.synced": "All synced",
+  "offline.queue": "{n} waiting to sync"
 }

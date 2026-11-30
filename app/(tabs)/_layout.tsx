@@ -4,6 +4,7 @@ import { Redirect, Tabs, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../src/lib/auth';
 import { useI18n } from '../../src/i18n';
+import { OfflineSyncProvider, useOfflineSyncContext } from '../../src/hooks/useOfflineSync';
 import { colors, fonts, radius } from '../../src/theme';
 import { Icon, type IconName } from '../../src/components/ui';
 import { InstallPrompt } from '../../src/components/InstallPrompt';
@@ -35,6 +36,7 @@ function KartiTabBar({ state, emitter, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets();
   const { isAdmin } = useAuth();
   const { t } = useI18n();
+  const { pendingCount } = useOfflineSyncContext();
 
   const visibleRoutes = state.routes.filter((r) => {
     if (r.name === 'admin' && !isAdmin) return false;
@@ -69,6 +71,8 @@ function KartiTabBar({ state, emitter, navigateToTab }: TabBarProps) {
             }
           };
 
+          const showBadge = route.name === 'transactions' && pendingCount > 0;
+
           if (focused) {
             return (
               <Pressable
@@ -83,6 +87,11 @@ function KartiTabBar({ state, emitter, navigateToTab }: TabBarProps) {
                 <Text numberOfLines={1} style={styles.activeLabel}>
                   {label}
                 </Text>
+                {showBadge ? (
+                  <View style={styles.badgeActive}>
+                    <Text style={styles.badgeActiveText}>{pendingCount}</Text>
+                  </View>
+                ) : null}
               </Pressable>
             );
           }
@@ -97,6 +106,11 @@ function KartiTabBar({ state, emitter, navigateToTab }: TabBarProps) {
               style={styles.inactiveBtn}
             >
               <Icon name={cfg.icon} size={20} color={colors.tabInactive} />
+              {showBadge ? (
+                <View style={styles.badgeDot}>
+                  <Text style={styles.badgeDotText}>{pendingCount}</Text>
+                </View>
+              ) : null}
             </Pressable>
           );
         })}
@@ -113,19 +127,21 @@ export default function TabsLayout() {
   }
 
   return (
-    <View style={styles.tabsRoot}>
-      <Tabs
-        screenOptions={{ headerShown: false }}
-        tabBar={(props) => <KartiTabBar {...props} />}
-      >
-        <Tabs.Screen name="index" />
-        <Tabs.Screen name="transactions" />
-        <Tabs.Screen name="savings" />
-        <Tabs.Screen name="admin" />
-        <Tabs.Screen name="profile" />
-      </Tabs>
-      <InstallPrompt />
-    </View>
+    <OfflineSyncProvider>
+      <View style={styles.tabsRoot}>
+        <Tabs
+          screenOptions={{ headerShown: false }}
+          tabBar={(props) => <KartiTabBar {...props} />}
+        >
+          <Tabs.Screen name="index" />
+          <Tabs.Screen name="transactions" />
+          <Tabs.Screen name="savings" />
+          <Tabs.Screen name="admin" />
+          <Tabs.Screen name="profile" />
+        </Tabs>
+        <InstallPrompt />
+      </View>
+    </OfflineSyncProvider>
   );
 }
 
@@ -172,5 +188,36 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  badgeDot: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+  },
+  badgeDotText: {
+    fontFamily: fonts.sansSemi,
+    fontSize: 10,
+    color: colors.primary,
+  },
+  badgeActive: {
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  badgeActiveText: {
+    fontFamily: fonts.sansSemi,
+    fontSize: 10,
+    color: colors.primary,
   },
 });
