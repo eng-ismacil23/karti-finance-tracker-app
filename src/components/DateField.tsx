@@ -27,7 +27,7 @@ export function DateField({ label, value, onChange, placeholder = 'YYYY-MM-DD' }
               outline: 'none',
               background: 'transparent',
               fontFamily: 'Inter, system-ui, sans-serif',
-              fontSize: 15,
+              fontSize: 16,
               fontWeight: 600,
               color: colors.textPrimary,
               width: '100%',
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     fontFamily: fonts.sansSemi,
-    fontSize: 15,
+    fontSize: 16,
     color: colors.textPrimary,
     paddingVertical: 2,
   },

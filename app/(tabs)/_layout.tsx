@@ -6,6 +6,7 @@ import { useAuth } from '../../src/lib/auth';
 import { useI18n } from '../../src/i18n';
 import { colors, fonts, radius } from '../../src/theme';
 import { Icon, type IconName } from '../../src/components/ui';
+import { InstallPrompt } from '../../src/components/InstallPrompt';
 
 interface TabBarProps {
   state: {
@@ -111,19 +112,25 @@ export default function TabsLayout() {
   }
 
   return (
-    <Tabs
-      screenOptions={{ headerShown: false }}
-      tabBar={(props) => <KartiTabBar {...props} />}
-    >
-      <Tabs.Screen name="index" />
-      <Tabs.Screen name="savings" />
-      <Tabs.Screen name="admin" />
-      <Tabs.Screen name="profile" />
-    </Tabs>
+    <View style={styles.tabsRoot}>
+      <Tabs
+        screenOptions={{ headerShown: false }}
+        tabBar={(props) => <KartiTabBar {...props} />}
+      >
+        <Tabs.Screen name="index" />
+        <Tabs.Screen name="savings" />
+        <Tabs.Screen name="admin" />
+        <Tabs.Screen name="profile" />
+      </Tabs>
+      <InstallPrompt />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  tabsRoot: {
+    flex: 1,
+  },
   barOuter: {
     position: 'absolute',
     left: 0,

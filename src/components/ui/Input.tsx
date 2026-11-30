@@ -1,5 +1,13 @@
-import React from 'react';
-import { View, Text, TextInput, StyleSheet, type TextInputProps, type ViewStyle } from 'react-native';
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  StyleSheet,
+  type TextInputProps,
+  type ViewStyle,
+  Platform,
+} from 'react-native';
 import { colors, fonts, radius } from '../../theme';
 
 interface InputProps extends TextInputProps {
@@ -17,18 +25,36 @@ export function Input({
   error,
   containerStyle,
   style,
+  onFocus,
+  onBlur,
   ...props
 }: InputProps) {
+  const [focused, setFocused] = useState(false);
+
   return (
     <View style={containerStyle}>
-      <View style={styles.well}>
-        <Text style={styles.label}>{label}</Text>
+      <View
+        style={[
+          styles.well,
+          focused && styles.wellFocused,
+          !!error && styles.wellError,
+        ]}
+      >
+        <Text style={[styles.label, focused && styles.labelFocused]}>{label}</Text>
         <View style={styles.row}>
           {leftIcon ? <View style={styles.left}>{leftIcon}</View> : null}
           <TextInput
             placeholderTextColor={colors.textSecondary}
             style={[styles.input, style]}
             accessibilityLabel={label}
+            onFocus={(e) => {
+              setFocused(true);
+              onFocus?.(e);
+            }}
+            onBlur={(e) => {
+              setFocused(false);
+              onBlur?.(e);
+            }}
             {...props}
           />
           {rightElement ? <View style={styles.right}>{rightElement}</View> : null}
@@ -47,12 +73,24 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     minHeight: 60,
     justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+  },
+  wellFocused: {
+    borderColor: colors.primary,
+    backgroundColor: colors.surfaceCard,
+  },
+  wellError: {
+    borderColor: colors.expense,
   },
   label: {
     fontFamily: fonts.sans,
     fontSize: 12,
     color: colors.textSecondary,
     marginBottom: 2,
+  },
+  labelFocused: {
+    color: colors.primary,
   },
   row: {
     flexDirection: 'row',
@@ -67,9 +105,10 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     fontFamily: fonts.sansSemi,
-    fontSize: 15,
+    fontSize: 16,
     color: colors.textPrimary,
     paddingVertical: 2,
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : {}),
   },
   right: {
     marginRight: -6,

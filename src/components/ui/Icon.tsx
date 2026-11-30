@@ -35,7 +35,10 @@ export type IconName =
   | 'wallet'
   | 'wifi-off'
   | 'share'
-  | 'copy';
+  | 'copy'
+  | 'download'
+  | 'person'
+  | 'close';
 
 interface IconProps {
   name: IconName;
@@ -256,6 +259,25 @@ export function Icon({ name, size = 20, color = colors.textPrimary }: IconProps)
         <>
           <Rect x={9} y={9} width={13} height={13} rx={2} {...strokeProps} />
           <Path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" {...strokeProps} />
+        </>
+      )}
+      {name === 'download' && (
+        <>
+          <Path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" {...strokeProps} />
+          <Path d="m7 10 5 5 5-5" {...strokeProps} />
+          <Path d="M12 15V3" {...strokeProps} />
+        </>
+      )}
+      {name === 'person' && (
+        <>
+          <Path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" {...strokeProps} />
+          <Circle cx={12} cy={7} r={4} {...strokeProps} />
+        </>
+      )}
+      {name === 'close' && (
+        <>
+          <Path d="M18 6 6 18" {...strokeProps} />
+          <Path d="m6 6 12 12" {...strokeProps} />
         </>
       )}
     </Svg>

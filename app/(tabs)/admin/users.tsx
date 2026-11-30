@@ -133,13 +133,28 @@ export default function AdminUsersScreen() {
             const isSelf = u.id === user?.id;
             const isAd = u.role === 'admin';
             return (
-              <Card key={u.id} style={styles.userCard}>
+              <Card
+                key={u.id}
+                style={isAd ? { ...styles.userCard, ...styles.userCardAdmin } : styles.userCard}
+              >
                 <View style={styles.userTop}>
-                  <Avatar text={initials(u.full_name, u.email)} size={48} variant="ink" />
+                  <Avatar
+                    text={initials(u.full_name, u.email)}
+                    size={48}
+                    variant={isAd ? 'lime' : 'ink'}
+                  />
                   <View style={styles.userInfo}>
-                    <Text style={styles.userName} numberOfLines={1}>
-                      {u.full_name || '—'} {isSelf ? `(${t('c.you')})` : ''}
-                    </Text>
+                    <View style={styles.nameRow}>
+                      <Text style={styles.userName} numberOfLines={1}>
+                        {u.full_name || '—'}{isSelf ? ` (${t('c.you')})` : ''}
+                      </Text>
+                      {isAd ? (
+                        <View style={styles.adminBadge}>
+                          <Icon name="shield" size={10} color={colors.onAccent} />
+                          <Text style={styles.adminBadgeText}>Admin</Text>
+                        </View>
+                      ) : null}
+                    </View>
                     <Text style={styles.userEmail} numberOfLines={1}>
                       {u.email || '—'}
                     </Text>
@@ -308,7 +323,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontFamily: fonts.sans,
-    fontSize: 14,
+    fontSize: 16,
     color: colors.textPrimary,
   },
   skelWrap: {
@@ -325,6 +340,30 @@ const styles = StyleSheet.create({
   },
   userCard: {
     padding: 16,
+  },
+  userCardAdmin: {
+    borderLeftWidth: 3,
+    borderLeftColor: colors.accent,
+  },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexWrap: 'wrap',
+  },
+  adminBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: colors.accent,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 99,
+  },
+  adminBadgeText: {
+    fontFamily: fonts.sansSemi,
+    fontSize: 10,
+    color: colors.onAccent,
   },
   userTop: {
     flexDirection: 'row',

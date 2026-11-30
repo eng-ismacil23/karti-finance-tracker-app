@@ -258,6 +258,10 @@
   "au.t.users": "Isticmaalayaasha",
   "prof.lang": "Dejinta Luqada",
   "prof.about": "About Karti",
+  "prof.install": "Ku rakib Karti (App)",
+  "prof.photo.change": "Beddel sawirka",
+  "prof.photo.perm": "Ogolaansho loo baahan yahay",
+  "prof.photo.permText": "Fadlan ogolow sawirada si aad u beddesho sawirkaaga.",
   "net.title": "Internet ma jiro",
   "net.text": "Server-ka lama gaari karo. Marka internet-ku soo noqdo, si toos ah ayaa loogu soo laaban doonaa.",
   "net.retry": "Isku day mar kale",
@@ -275,6 +279,8 @@
   "pwa.inapp.text": "Browser-kan gudaha ah ma taageero rakibidda. Koobiyee link-ka oo ku fur Chrome/Safari.",
   "pwa.inapp.copy": "Koobiyee Link-ka",
   "pwa.inapp.copied": "Waa la koobiyeeyay!",
+  "pwa.manual.title": "Ku rakib Karti",
+  "pwa.manual.text": "Chrome-ka dushiisa midig ka fur menu-ga (⋮) kadibna dooro 'Install app' ama 'Add to Home screen'.",
   "pwa.update.text": "Nooc cusub ayaa diyaar ah.",
   "pwa.update.btn": "Cusboonaysii"
 }

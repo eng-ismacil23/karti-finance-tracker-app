@@ -35,7 +35,13 @@ const Ctx = createContext<AuthCtx | null>(null);
 const CACHE_PREFIX = 'karti_profile_';
 
 function getRedirectUrl(): string {
+  // On web: use EXPO_PUBLIC_APP_URL (production domain) if set, else current origin.
+  // This prevents localhost links in emails when deployed.
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    const appUrl = (process.env.EXPO_PUBLIC_APP_URL || '').trim().replace(/\/+$/, '');
+    if (appUrl && !appUrl.includes('localhost') && !appUrl.includes('127.0.0.1')) {
+      return `${appUrl}/auth/callback`;
+    }
     return `${window.location.origin}/auth/callback`;
   }
   return Linking.createURL('/auth/callback');

@@ -258,6 +258,10 @@
   "au.t.users": "Users",
   "prof.lang": "Language",
   "prof.about": "About Karti",
+  "prof.install": "Install Karti App",
+  "prof.photo.change": "Change photo",
+  "prof.photo.perm": "Permission needed",
+  "prof.photo.permText": "Allow photo access to upload a profile picture.",
   "net.title": "No internet connection",
   "net.text": "Cannot reach the server. We will reconnect automatically as soon as your internet is back.",
   "net.retry": "Try again",
@@ -275,6 +279,8 @@
   "pwa.inapp.text": "In-app browsers cannot install apps. Copy the link and open it in Chrome or Safari.",
   "pwa.inapp.copy": "Copy Link",
   "pwa.inapp.copied": "Copied!",
+  "pwa.manual.title": "Install Karti",
+  "pwa.manual.text": "Open your browser menu (⋮) and tap 'Install app' or 'Add to Home screen'.",
   "pwa.update.text": "New version available.",
   "pwa.update.btn": "Refresh"
 }
