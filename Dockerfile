@@ -11,7 +11,7 @@ ENV EXPO_PUBLIC_SUPABASE_URL=$EXPO_PUBLIC_SUPABASE_URL \
     EXPO_PUBLIC_SUPABASE_ANON_KEY=$EXPO_PUBLIC_SUPABASE_ANON_KEY \
     EXPO_PUBLIC_APP_URL=$EXPO_PUBLIC_APP_URL \
     EXPO_PUBLIC_DEFAULT_LOCALE=$EXPO_PUBLIC_DEFAULT_LOCALE
-RUN node scripts/check-env.js && npx expo export --platform web
+RUN node scripts/check-env.js && npx expo export --platform web && node scripts/patch-html.js
 
 FROM caddy:2-alpine
 COPY --from=build /app/dist /srv

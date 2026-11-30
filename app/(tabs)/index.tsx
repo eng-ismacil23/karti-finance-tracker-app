@@ -31,7 +31,6 @@ import { OfflineBanner } from '../../src/components/OfflineBanner';
 import { ErrorState } from '../../src/components/ErrorState';
 import { TransactionSheet } from '../../src/components/TransactionSheet';
 import { ConfirmSheet } from '../../src/components/ConfirmSheet';
-import { InstallPrompt } from '../../src/components/InstallPrompt';
 
 export default function DashboardScreen() {
   const router = useRouter();
@@ -73,6 +72,10 @@ export default function DashboardScreen() {
 
   const displayName = profile?.full_name?.trim() || user?.email?.split('@')[0] || 'Karti';
   const avatarText = initials(profile?.full_name, user?.email ?? profile?.email);
+  const avatarUrl: string | null =
+    profile?.avatar_url ??
+    ((user?.user_metadata as Record<string, unknown> | undefined)?.avatar_url as string | null | undefined) ??
+    null;
   const expenseRatio = income > 0 ? Math.min(100, Math.round((expense / income) * 100)) : 0;
   const visibleItems = showAll ? items : items.slice(0, 8);
 
@@ -102,7 +105,7 @@ export default function DashboardScreen() {
               accessibilityLabel={t('nav.profile')}
               style={styles.avatarBtn}
             >
-              <Avatar text={avatarText} size={44} variant="ink" />
+              <Avatar text={avatarText} imageUrl={avatarUrl} size={44} variant="ink" />
             </Pressable>
           </View>
         </View>
@@ -367,8 +370,6 @@ export default function DashboardScreen() {
           setToDelete(null);
         }}
       />
-
-      <InstallPrompt />
     </SafeAreaView>
   );
 }

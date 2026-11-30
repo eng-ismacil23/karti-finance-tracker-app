@@ -140,6 +140,7 @@ export default function AdminUsersScreen() {
                 <View style={styles.userTop}>
                   <Avatar
                     text={initials(u.full_name, u.email)}
+                    imageUrl={u.avatar_url}
                     size={48}
                     variant={isAd ? 'lime' : 'ink'}
                   />

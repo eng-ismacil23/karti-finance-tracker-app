@@ -16,7 +16,7 @@ import { useAuth } from '../../src/lib/auth';
 import { useI18n } from '../../src/i18n';
 import { initials } from '../../src/lib/format';
 import { colors, fonts, radius } from '../../src/theme';
-import { Avatar, Card, Icon, Segmented } from '../../src/components/ui';
+import { Avatar, Button, Card, Icon, Logo, Segmented, Sheet } from '../../src/components/ui';
 import { OfflineBanner } from '../../src/components/OfflineBanner';
 import { isStandaloneMode } from '../../src/components/InstallPrompt';
 import { supabase } from '../../src/lib/supabase';
@@ -29,6 +29,7 @@ export default function ProfileScreen() {
   const [avatarLoading, setAvatarLoading] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const [localAvatar, setLocalAvatar] = useState<string | null>(null);
+  const [aboutOpen, setAboutOpen] = useState(false);
 
   const fullName = profile?.full_name?.trim() || user?.email?.split('@')[0] || 'Karti';
   const email = profile?.email ?? user?.email ?? '—';
@@ -305,13 +306,21 @@ export default function ProfileScreen() {
             </>
           ) : null}
 
-          <View style={styles.menuRow}>
+          <Pressable
+            onPress={() => setAboutOpen(true)}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.menuRow,
+              { opacity: pressed ? 0.7 : 1 },
+            ]}
+          >
             <View style={styles.menuIcon}>
               <Icon name="info" size={20} color={colors.textPrimary} />
             </View>
             <Text style={styles.menuTitle}>{t('prof.about')}</Text>
             <Text style={styles.menuMeta}>v1.0.0</Text>
-          </View>
+            <Icon name="chevron" size={16} color={colors.textSecondary} />
+          </Pressable>
 
           <View style={styles.divider} />
 
@@ -332,6 +341,35 @@ export default function ProfileScreen() {
           </Pressable>
         </View>
       </ScrollView>
+
+      <Sheet visible={aboutOpen} onClose={() => setAboutOpen(false)}>
+        <View style={styles.aboutHeader}>
+          <Logo size={48} />
+          <View style={styles.aboutTitleWrap}>
+            <Text style={styles.aboutTitle}>Karti</Text>
+            <Text style={styles.aboutVersion}>Version 1.0.0</Text>
+          </View>
+        </View>
+        <Text style={styles.aboutDesc}>{t('prof.about.desc')}</Text>
+        <View style={styles.aboutList}>
+          {(['prof.about.f1', 'prof.about.f2', 'prof.about.f3', 'prof.about.f4'] as const).map(
+            (key) => (
+              <View key={key} style={styles.aboutItem}>
+                <View style={styles.aboutDot}>
+                  <Icon name="check" size={12} color={colors.onAccent} />
+                </View>
+                <Text style={styles.aboutItemText}>{t(key)}</Text>
+              </View>
+            ),
+          )}
+        </View>
+        <Button
+          label={t('c.close')}
+          variant="ink"
+          onPress={() => setAboutOpen(false)}
+          style={styles.aboutBtn}
+        />
+      </Sheet>
     </SafeAreaView>
   );
 }
@@ -519,5 +557,62 @@ const styles = StyleSheet.create({
   divider: {
     height: 1,
     backgroundColor: colors.borderSubtle,
+  },
+  aboutHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  aboutTitleWrap: {
+    flex: 1,
+  },
+  aboutTitle: {
+    fontFamily: fonts.display,
+    fontSize: 22,
+    color: colors.textPrimary,
+  },
+  aboutVersion: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    color: colors.textSecondary,
+  },
+  aboutDesc: {
+    marginTop: 14,
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.textSecondary,
+  },
+  aboutList: {
+    marginTop: 16,
+    backgroundColor: colors.background,
+    borderRadius: radius.field,
+    padding: 14,
+    gap: 12,
+  },
+  aboutItem: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+  },
+  aboutDot: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+  },
+  aboutItemText: {
+    flex: 1,
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.textPrimary,
+  },
+  aboutBtn: {
+    marginTop: 20,
+    width: '100%',
   },
 });
