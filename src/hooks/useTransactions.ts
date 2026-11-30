@@ -99,8 +99,8 @@ export function useDashboardData(period: Period) {
     }
     const weeklyBars = dayKeys.map((k) => dayTotals.get(k) ?? 0);
 
-    const items: UnifiedItem[] = [
-      ...periodTxs.map((r) => ({
+    const allItems: UnifiedItem[] = [
+      ...txs.map((r) => ({
         id: r.id,
         kind: 'tx' as const,
         type: (r.type === 'income' ? 'income' : 'expense') as 'income' | 'expense',
@@ -110,7 +110,7 @@ export function useDashboardData(period: Period) {
         created_at: r.created_at,
         rawTx: r,
       })),
-      ...periodEntries.map((e) => ({
+      ...entries.map((e) => ({
         id: e.id,
         kind: 'entry' as const,
         type: (e.type === 'deposit' ? 'saving' : 'saving_out') as 'saving' | 'saving_out',
@@ -125,7 +125,9 @@ export function useDashboardData(period: Period) {
         b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at),
     );
 
-    return { income, expense, savings, balance, weeklyBars, items, goals };
+    const items = allItems.filter((it) => inPeriod(it.date, period));
+
+    return { income, expense, savings, balance, weeklyBars, items, allItems, goals };
   }, [query.data, period]);
 
   const deleteMutation = useMutation({

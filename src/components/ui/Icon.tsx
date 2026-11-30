@@ -38,7 +38,9 @@ export type IconName =
   | 'copy'
   | 'download'
   | 'person'
-  | 'close';
+  | 'close'
+  | 'piggy'
+  | 'receipt';
 
 interface IconProps {
   name: IconName;
@@ -278,6 +280,27 @@ export function Icon({ name, size = 20, color = colors.textPrimary }: IconProps)
         <>
           <Path d="M18 6 6 18" {...strokeProps} />
           <Path d="m6 6 12 12" {...strokeProps} />
+        </>
+      )}
+      {name === 'piggy' && (
+        <>
+          <Path
+            d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"
+            {...strokeProps}
+          />
+          <Path d="M2 9v1c0 1.1.9 2 2 2h1" {...strokeProps} />
+          <Path d="M16 11h.01" {...strokeProps} />
+        </>
+      )}
+      {name === 'receipt' && (
+        <>
+          <Path
+            d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"
+            {...strokeProps}
+          />
+          <Path d="M8 7h8" {...strokeProps} />
+          <Path d="M8 11h8" {...strokeProps} />
+          <Path d="M8 15h5" {...strokeProps} />
         </>
       )}
     </Svg>

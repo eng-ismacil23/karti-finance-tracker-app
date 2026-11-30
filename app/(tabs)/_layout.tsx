@@ -25,7 +25,8 @@ interface TabBarProps {
 
 const TAB_CONFIG: Record<string, { icon: IconName; labelKey: string }> = {
   index: { icon: 'home', labelKey: 'nav.dashboard' },
-  savings: { icon: 'target', labelKey: 'nav.savings' },
+  transactions: { icon: 'receipt', labelKey: 'nav.transactions' },
+  savings: { icon: 'piggy', labelKey: 'nav.savings' },
   admin: { icon: 'shield', labelKey: 'nav.admin' },
   profile: { icon: 'user', labelKey: 'nav.profile' },
 };
@@ -118,6 +119,7 @@ export default function TabsLayout() {
         tabBar={(props) => <KartiTabBar {...props} />}
       >
         <Tabs.Screen name="index" />
+        <Tabs.Screen name="transactions" />
         <Tabs.Screen name="savings" />
         <Tabs.Screen name="admin" />
         <Tabs.Screen name="profile" />
@@ -152,16 +154,16 @@ const styles = StyleSheet.create({
   },
   activePill: {
     height: 44,
-    paddingHorizontal: 16,
+    paddingHorizontal: 13,
     borderRadius: radius.pill,
     backgroundColor: colors.primary,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   activeLabel: {
     fontFamily: fonts.sansSemi,
-    fontSize: 13,
+    fontSize: 12,
     color: colors.onPrimary,
   },
   inactiveBtn: {

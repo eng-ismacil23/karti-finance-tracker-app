@@ -228,7 +228,7 @@ export default function DashboardScreen() {
                 ]}
               >
                 <View style={[styles.tileIcon, { backgroundColor: colors.primary }]}>
-                  <Icon name="target" size={16} color={colors.accent} />
+                  <Icon name="piggy" size={16} color={colors.accent} />
                 </View>
                 <View>
                   <Text style={[styles.tileLabel, { color: colors.textPrimary }]} numberOfLines={1}>
@@ -251,13 +251,12 @@ export default function DashboardScreen() {
             {/* Recent Transactions Header */}
             <View style={styles.secHeader}>
               <Text style={styles.secTitle}>{t('tx.title')}</Text>
-              {items.length > 8 ? (
-                <Pressable onPress={() => setShowAll((v) => !v)} style={styles.viewAllBtn}>
-                  <Text style={styles.viewAllText}>
-                    {showAll ? t('form.close') : t('dash.viewall')}
-                  </Text>
-                </Pressable>
-              ) : null}
+              <Pressable
+                onPress={() => router.push('/(tabs)/transactions')}
+                style={styles.viewAllBtn}
+              >
+                <Text style={styles.viewAllText}>{t('tx.seeall')} →</Text>
+              </Pressable>
             </View>
 
             {/* Recent List */}
