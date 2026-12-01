@@ -29,6 +29,7 @@ import {
   Segmented,
 } from '../../src/components/ui';
 import { CashflowChart, type ChartGranularity } from '../../src/components/CashflowChart';
+import { StickyHeader } from '../../src/components/PageHeader';
 import { OfflineBanner } from '../../src/components/OfflineBanner';
 import { ErrorState } from '../../src/components/ErrorState';
 import { TransactionSheet } from '../../src/components/TransactionSheet';
@@ -154,21 +155,9 @@ export default function TransactionsScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScrollView
-        contentContainerStyle={[
-          styles.scroll,
-          { paddingBottom: 96 + Math.max(insets.bottom, 10) },
-        ]}
-        refreshControl={
-          <RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />
-        }
-        showsVerticalScrollIndicator={false}
-      >
-        <OfflineBanner />
-
-        {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.title}>{t('tx.page.title')}</Text>
+      <StickyHeader
+        title={t('tx.page.title')}
+        rightExtra={
           <Button
             label={t('add.btn')}
             variant="lime"
@@ -179,7 +168,20 @@ export default function TransactionsScreen() {
               setSheetOpen(true);
             }}
           />
-        </View>
+        }
+      />
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingBottom: 96 + Math.max(insets.bottom, 10) },
+        ]}
+        refreshControl={
+          <RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />
+        }
+        showsVerticalScrollIndicator={false}
+      >
+        <OfflineBanner />
 
         {/* Timeframe Selector: Daily / Weekly / Monthly / Yearly */}
         <Segmented
@@ -431,6 +433,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
+  scrollView: {
+    flex: 1,
+  },
   scroll: {
     paddingHorizontal: 20,
     paddingTop: 12,
@@ -438,17 +443,6 @@ const styles = StyleSheet.create({
     maxWidth: 480,
     width: '100%',
     alignSelf: 'center',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: 4,
-  },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 26,
-    color: colors.textPrimary,
   },
   summaryRow: {
     flexDirection: 'row',

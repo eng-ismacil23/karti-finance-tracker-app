@@ -18,6 +18,7 @@ import { useAdminUsers, type ProfileRow } from '../../../src/hooks/useAdmin';
 import { colors, fonts, radius } from '../../../src/theme';
 import { Avatar, Button, Card, Icon, Skeleton } from '../../../src/components/ui';
 import { AdminSubNav } from '../../../src/components/AdminSubNav';
+import { StickyHeader } from '../../../src/components/PageHeader';
 import { OfflineBanner } from '../../../src/components/OfflineBanner';
 import { ErrorState } from '../../../src/components/ErrorState';
 import { UserModal } from '../../../src/components/UserModal';
@@ -64,20 +65,9 @@ export default function AdminUsersScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScrollView
-        contentContainerStyle={[
-          styles.scroll,
-          { paddingBottom: 96 + Math.max(insets.bottom, 10) },
-        ]}
-        refreshControl={
-          <RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />
-        }
-        showsVerticalScrollIndicator={false}
-      >
-        <OfflineBanner />
-
-        <View style={styles.header}>
-          <Text style={styles.title}>{t('us.title')}</Text>
+      <StickyHeader
+        title={t('us.title')}
+        rightExtra={
           <Button
             label={t('us.add')}
             variant="ink"
@@ -88,7 +78,20 @@ export default function AdminUsersScreen() {
               setModalOpen(true);
             }}
           />
-        </View>
+        }
+      />
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingBottom: 96 + Math.max(insets.bottom, 10) },
+        ]}
+        refreshControl={
+          <RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />
+        }
+        showsVerticalScrollIndicator={false}
+      >
+        <OfflineBanner />
 
         <AdminSubNav active="users" />
 
@@ -260,6 +263,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
+  scrollView: {
+    flex: 1,
+  },
   scroll: {
     paddingHorizontal: 20,
     paddingTop: 12,
@@ -267,18 +273,6 @@ const styles = StyleSheet.create({
     maxWidth: 480,
     width: '100%',
     alignSelf: 'center',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: 4,
-  },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 26,
-    color: colors.textPrimary,
-    flexShrink: 1,
   },
   statsRow: {
     flexDirection: 'row',

@@ -12,12 +12,11 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '../../src/lib/auth';
 import { useI18n } from '../../src/i18n';
 import { useUiStore } from '../../src/lib/ui-store';
-import { fmtDate, initials, money, moneyCompact, type Period } from '../../src/lib/format';
+import { fmtDate, money, moneyCompact, type Period } from '../../src/lib/format';
 import { errText } from '../../src/lib/net';
 import { useDashboardData, type TransactionRow, type UnifiedItem } from '../../src/hooks/useTransactions';
 import { colors, fonts, radius } from '../../src/theme';
 import {
-  Avatar,
   BarSticks,
   Button,
   Card,
@@ -27,6 +26,7 @@ import {
   ProgressPill,
   TextTabs,
 } from '../../src/components/ui';
+import { StickyHeader } from '../../src/components/PageHeader';
 import { OfflineBanner } from '../../src/components/OfflineBanner';
 import { ErrorState } from '../../src/components/ErrorState';
 import { TransactionSheet } from '../../src/components/TransactionSheet';
@@ -71,17 +71,27 @@ export default function DashboardScreen() {
   }, [params.add]);
 
   const displayName = profile?.full_name?.trim() || user?.email?.split('@')[0] || 'Karti';
-  const avatarText = initials(profile?.full_name, user?.email ?? profile?.email);
-  const avatarUrl: string | null =
-    profile?.avatar_url ??
-    ((user?.user_metadata as Record<string, unknown> | undefined)?.avatar_url as string | null | undefined) ??
-    null;
-  const expenseRatio = income > 0 ? Math.min(100, Math.round((expense / income) * 100)) : 0;
+  const netIncomeAfterSavings = Math.max(0, income - savings);
+  const expenseRatio =
+    netIncomeAfterSavings > 0
+      ? Math.min(100, Math.round((expense / netIncomeAfterSavings) * 100))
+      : expense > 0
+        ? 100
+        : 0;
   const visibleItems = showAll ? items : items.slice(0, 8);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <StickyHeader
+        left={
+          <View style={styles.brandRow}>
+            <Logo size={36} />
+            <Text style={styles.brandText}>karti</Text>
+          </View>
+        }
+      />
       <ScrollView
+        style={styles.scrollView}
         contentContainerStyle={[
           styles.scroll,
           { paddingBottom: 96 + Math.max(insets.bottom, 10) },
@@ -92,23 +102,6 @@ export default function DashboardScreen() {
         showsVerticalScrollIndicator={false}
       >
         <OfflineBanner />
-
-        {/* Header */}
-        <View style={styles.header}>
-          <View style={styles.brandRow}>
-            <Logo size={36} />
-            <Text style={styles.brandText}>karti</Text>
-          </View>
-          <View style={styles.headerRight}>
-            <Pressable
-              onPress={() => router.push('/(tabs)/profile')}
-              accessibilityLabel={t('nav.profile')}
-              style={styles.avatarBtn}
-            >
-              <Avatar text={avatarText} imageUrl={avatarUrl} size={44} variant="ink" />
-            </Pressable>
-          </View>
-        </View>
 
         {/* Greeting */}
         <View style={styles.greet}>
@@ -183,7 +176,7 @@ export default function DashboardScreen() {
                 <ProgressPill percent={expenseRatio} variant="onDark" />
                 <Text style={styles.ratioText}>
                   {moneyCompact(expense)}{' '}
-                  <Text style={styles.ratioMuted}>/ {moneyCompact(income)}</Text>
+                  <Text style={styles.ratioMuted}>/ {moneyCompact(netIncomeAfterSavings)}</Text>
                 </Text>
               </View>
               <Text style={styles.heroFoot}>{t('dash.planned')}</Text>
@@ -378,6 +371,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
+  scrollView: {
+    flex: 1,
+  },
   scroll: {
     paddingHorizontal: 20,
     paddingTop: 12,
@@ -385,11 +381,6 @@ const styles = StyleSheet.create({
     maxWidth: 480,
     width: '100%',
     alignSelf: 'center',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
   },
   brandRow: {
     flexDirection: 'row',
@@ -400,14 +391,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.display,
     fontSize: 20,
     color: colors.textPrimary,
-  },
-  headerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  avatarBtn: {
-    borderRadius: radius.pill,
   },
   greet: {
     gap: 2,

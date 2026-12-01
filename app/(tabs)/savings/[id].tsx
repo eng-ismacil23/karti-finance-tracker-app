@@ -13,6 +13,8 @@ import { fmtDate, money, moneyCompact } from '../../../src/lib/format';
 import { useSavings, type SavingsEntry } from '../../../src/hooks/useSavings';
 import { colors, fonts, radius } from '../../../src/theme';
 import { Button, Icon, Segmented, TickDial } from '../../../src/components/ui';
+import { StickyHeader } from '../../../src/components/PageHeader';
+import { OfflineBanner } from '../../../src/components/OfflineBanner';
 import { EntrySheet, GoalSheet } from '../../../src/components/SavingsSheets';
 import { ConfirmSheet } from '../../../src/components/ConfirmSheet';
 
@@ -45,7 +47,8 @@ export default function GoalDetailScreen() {
 
   if (!goal) {
     return (
-      <SafeAreaView style={styles.safe}>
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <StickyHeader title={t('nav.savings')} />
         <View style={styles.center}>
           <Text style={styles.title}>{t('sv.empty.title')}</Text>
           <Button label={t('c.back')} variant="soft" onPress={() => router.back()} />
@@ -56,22 +59,25 @@ export default function GoalDetailScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScrollView
-        contentContainerStyle={[
-          styles.scroll,
-          { paddingBottom: 96 + Math.max(insets.bottom, 10) },
-        ]}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Top bar */}
-        <View style={styles.topBar}>
-          <Pressable
-            onPress={() => router.back()}
-            accessibilityLabel={t('c.back')}
-            style={styles.backBtn}
-          >
-            <Icon name="back" size={20} color={colors.textPrimary} />
-          </Pressable>
+      <StickyHeader
+        left={
+          <View style={styles.topLeftRow}>
+            <Pressable
+              onPress={() => router.back()}
+              accessibilityLabel={t('c.back')}
+              style={styles.backBtn}
+            >
+              <Icon name="back" size={20} color={colors.textPrimary} />
+            </Pressable>
+            <View style={styles.topTitleWrap}>
+              <Text style={styles.title} numberOfLines={1}>
+                {goal.name}
+              </Text>
+              <Text style={styles.sub}>{t('sv.chip')}</Text>
+            </View>
+          </View>
+        }
+        rightExtra={
           <View style={styles.topActions}>
             <Pressable
               onPress={() => setEditGoalOpen(true)}
@@ -88,13 +94,17 @@ export default function GoalDetailScreen() {
               <Icon name="trash" size={18} color={colors.expense} />
             </Pressable>
           </View>
-          <View style={styles.topTitleWrap}>
-            <Text style={styles.title} numberOfLines={1}>
-              {goal.name}
-            </Text>
-            <Text style={styles.sub}>{t('sv.chip')}</Text>
-          </View>
-        </View>
+        }
+      />
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingBottom: 96 + Math.max(insets.bottom, 10) },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <OfflineBanner />
 
         <Segmented
           options={[
@@ -274,6 +284,9 @@ const styles = StyleSheet.create({
     gap: 16,
     padding: 20,
   },
+  scrollView: {
+    flex: 1,
+  },
   scroll: {
     paddingHorizontal: 20,
     paddingTop: 12,
@@ -282,27 +295,28 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
-  topBar: {
+  topLeftRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     gap: 10,
+    minWidth: 0,
   },
   backBtn: {
-    width: 48,
-    height: 48,
+    width: 42,
+    height: 42,
     borderRadius: radius.field,
     backgroundColor: colors.surfaceCard,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   topActions: {
     flexDirection: 'row',
     gap: 6,
   },
   iconBtn: {
-    width: 44,
-    height: 44,
+    width: 40,
+    height: 40,
     borderRadius: radius.pill,
     backgroundColor: colors.surfaceCard,
     alignItems: 'center',
@@ -310,7 +324,7 @@ const styles = StyleSheet.create({
   },
   topTitleWrap: {
     flex: 1,
-    alignItems: 'flex-end',
+    alignItems: 'flex-start',
     minWidth: 0,
   },
   title: {

@@ -22,6 +22,7 @@ import {
   ProgressPill,
   Skeleton,
 } from '../../../src/components/ui';
+import { StickyHeader } from '../../../src/components/PageHeader';
 import { OfflineBanner } from '../../../src/components/OfflineBanner';
 import { ErrorState } from '../../../src/components/ErrorState';
 import { GoalSheet, EntrySheet } from '../../../src/components/SavingsSheets';
@@ -52,7 +53,20 @@ export default function SavingsScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <StickyHeader
+        title={t('sv.title')}
+        rightExtra={
+          <Button
+            label={t('sv.add')}
+            variant="ink"
+            size="md"
+            leftIcon={<Icon name="plus" size={16} color={colors.onPrimary} />}
+            onPress={() => setGoalSheetOpen(true)}
+          />
+        }
+      />
       <ScrollView
+        style={styles.scrollView}
         contentContainerStyle={[
           styles.scroll,
           { paddingBottom: 96 + Math.max(insets.bottom, 10) },
@@ -63,17 +77,6 @@ export default function SavingsScreen() {
         showsVerticalScrollIndicator={false}
       >
         <OfflineBanner />
-
-        <View style={styles.header}>
-          <Text style={styles.title}>{t('sv.title')}</Text>
-          <Button
-            label={t('sv.add')}
-            variant="ink"
-            size="md"
-            leftIcon={<Icon name="plus" size={16} color={colors.onPrimary} />}
-            onPress={() => setGoalSheetOpen(true)}
-          />
-        </View>
 
         {isLoading ? (
           <View style={styles.skelWrap}>
@@ -216,6 +219,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
+  scrollView: {
+    flex: 1,
+  },
   scroll: {
     paddingHorizontal: 20,
     paddingTop: 12,
@@ -223,17 +229,6 @@ const styles = StyleSheet.create({
     maxWidth: 480,
     width: '100%',
     alignSelf: 'center',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: 4,
-  },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 28,
-    color: colors.textPrimary,
   },
   skelWrap: {
     gap: 16,

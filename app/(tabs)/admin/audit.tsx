@@ -8,6 +8,7 @@ import { useAuditLogs } from '../../../src/hooks/useAdmin';
 import { colors, fonts, radius } from '../../../src/theme';
 import { Avatar, Button, Card, Segmented, Skeleton } from '../../../src/components/ui';
 import { AdminSubNav } from '../../../src/components/AdminSubNav';
+import { StickyHeader } from '../../../src/components/PageHeader';
 import { OfflineBanner } from '../../../src/components/OfflineBanner';
 import { ErrorState } from '../../../src/components/ErrorState';
 
@@ -32,7 +33,9 @@ export default function AdminAuditScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <StickyHeader title={t('au.title')} subtitle={t('au.sub')} />
       <ScrollView
+        style={styles.scrollView}
         contentContainerStyle={[
           styles.scroll,
           { paddingBottom: 96 + Math.max(insets.bottom, 10) },
@@ -43,11 +46,6 @@ export default function AdminAuditScreen() {
         showsVerticalScrollIndicator={false}
       >
         <OfflineBanner />
-
-        <View style={styles.header}>
-          <Text style={styles.title}>{t('au.title')}</Text>
-          <Text style={styles.sub}>{t('au.sub')}</Text>
-        </View>
 
         <AdminSubNav active="audit" />
 
@@ -143,6 +141,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
+  scrollView: {
+    flex: 1,
+  },
   scroll: {
     paddingHorizontal: 20,
     paddingTop: 12,
@@ -150,20 +151,6 @@ const styles = StyleSheet.create({
     maxWidth: 480,
     width: '100%',
     alignSelf: 'center',
-  },
-  header: {
-    paddingTop: 4,
-  },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 26,
-    color: colors.textPrimary,
-  },
-  sub: {
-    marginTop: 2,
-    fontFamily: fonts.sans,
-    fontSize: 13,
-    color: colors.textSecondary,
   },
   skelWrap: {
     gap: 12,

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -17,6 +17,7 @@ import { useI18n } from '../../src/i18n';
 import { initials } from '../../src/lib/format';
 import { colors, fonts, radius } from '../../src/theme';
 import { Avatar, Button, Card, Icon, Logo, Segmented, Sheet } from '../../src/components/ui';
+import { StickyHeader } from '../../src/components/PageHeader';
 import { OfflineBanner } from '../../src/components/OfflineBanner';
 import { isStandaloneMode } from '../../src/components/InstallPrompt';
 import { supabase } from '../../src/lib/supabase';
@@ -26,6 +27,7 @@ export default function ProfileScreen() {
   const { profile, user, isAdmin, signOut, refreshProfile } = useAuth();
   const { t, lang, setLang } = useI18n();
 
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [avatarLoading, setAvatarLoading] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const [localAvatar, setLocalAvatar] = useState<string | null>(null);
@@ -161,7 +163,13 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <StickyHeader
+        title={t('nav.profile')}
+        onProfilePress={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+      />
       <ScrollView
+        ref={scrollRef}
+        style={styles.scrollView}
         contentContainerStyle={[
           styles.scroll,
           { paddingBottom: 96 + Math.max(insets.bottom, 10) },
@@ -379,9 +387,12 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
+  scrollView: {
+    flex: 1,
+  },
   scroll: {
     paddingHorizontal: 20,
-    paddingTop: 24,
+    paddingTop: 12,
     gap: 16,
     maxWidth: 480,
     width: '100%',
